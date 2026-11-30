@@ -1,4 +1,4 @@
-```markdown
+```
 # 📚 Lazy & Study Hub — Milestone 2
 
 > **Stop guessing
