@@ -1,1 +1,3 @@
+import webbrowser
 
+webbrowser.open("https://www.youtube.com/watch?v=QDia3e12czc")
