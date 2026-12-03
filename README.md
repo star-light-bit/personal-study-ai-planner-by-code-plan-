@@ -95,3 +95,4 @@ If Ollama is already running as a background service, you do not need to run `ol
 ## Contributors
 * [@Tanush-Saluja](https://github.com/Tanush-Saluja)
 * [@asthetic-AK](https://github.com/asthetic-AK)
+*  🔗 **LinkedIn:** [linkedin.com/in/tanush-saluja](https://www.linkedin.com/in/tanush-saluja-a1a9bb425/)
