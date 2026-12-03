@@ -91,3 +91,7 @@ If Ollama is already running as a background service, you do not need to run `ol
 - CSV saving is handled directly in `studyhub_simple.py` using Python's built-in `csv` module.
 - The app shows the newly generated plan, but does not show saved CSV rows or history.
 - If Ollama is not running, or the `qwen2.5` model is unavailable, AI requests will show an error in the app.
+
+## Contributors
+* [@Tanush-Saluja](https://github.com/Tanush-Saluja)
+* [@asthetic-AK](https://github.com/asthetic-AK)
