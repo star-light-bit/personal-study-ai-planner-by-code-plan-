@@ -1,130 +1,93 @@
-# 📚 Lazy & Study Hub
+# Lazy & Study Hub
 
-**Deterministic Python Study Scheduler & Local Qwen 2.5 Study Assistant**  
-*Bennett University • Computational Thinking and Programming (`2026CSAE100`) • Academic Year 2026–27*
+A small Streamlit study planner and AI chat app. It uses Ollama with the `qwen2.5` model.
 
-> **Stop letting an LLM guess your timetable.**  
-> Python handles the scheduling math with zero drift — local Qwen 2.5 handles your study doubts.
-
----
-
-## 🎯 Why Milestone 2?
-
-In our **Milestone 1 prototype** (`src/original_app_reference.py`), `qwen2.5` generated the entire study plan as free-form text—and confidently printed *"Daily Study: 7 hours"* for a **3 hours/day** input.
-
-**Milestone 2** separates deterministic computation from AI assistance:
-
-| Aspect | ❌ Milestone 1 Prototype | ✅ Milestone 2 Architecture |
-| :--- | :--- | :--- |
-| **Scheduling Math** | Free-form LLM output (arithmetic drift) | Deterministic $O(H)$ Python round-robin loop |
-| **Input Validation** | None — empty strings sent to Ollama | Strict domain guards (`1–24` hrs/day, `1–60` days) |
-| **Topic Handling** | Raw uncleaned string | Case-insensitive `set` deduplication, order preserved |
-| **Persistence** | Lost on Streamlit rerun | Appended to `study_plans.csv` (last 5 shown + export) |
-| **Offline Mode** | Broken without Ollama | Planner & CSV history work **100% offline** |
-| **Verification** | Manual trial only | **9/9** automated `unittest` cases passing |
-
----
-
-## 🧭 Architecture
-
-```mermaid
-flowchart LR
-    U["🎓 Student"] --> UI["🎈 Streamlit UI<br/>src/app.py"]
-    UI -->|Planner| V["🛡️ validate_study_inputs &<br/>parse_topics"]
-    V --> S["⚙️ allocate_schedule<br/>O(H) Round-Robin"]
-    S --> CSV[("💾 study_plans.csv<br/>save & load_recent_plans")]
-    S -.->|Optional Tips| AI["🤖 Local Qwen 2.5<br/>via Ollama"]
-    UI -->|Study Chat| AI
-```
-
----
-
-## ✨ Key Features
-
-- **🗓️ Deterministic $O(H)$ Scheduler (`allocate_schedule`)** — Maps each 1-hour block `i` to `topics[i % len(topics)]` across up to `1,440` hours (`24 × 60`), bounding topic load skew to **≤ 1 hour**.
-- **🧹 Smart Topic Parser (`parse_topics`)** — Accepts comma-, semicolon-, or newline-separated topics and deduplicates case-insensitively in $O(k)$ time while preserving order.
-- **🛡️ Domain Guards (`validate_study_inputs`)** — Enforces `1 ≤ hours_per_day ≤ 24`, `1 ≤ days ≤ 60`, and non-empty topics with clear `ValueError` feedback.
-- **📊 Topic-Hour Summary (`summarize_topic_hours`)** — Computes exact per-subject hour totals in a clean dictionary.
-- **💾 CSV Persistence & Export (`save_plan_to_csv`, `load_recent_plans`)** — Saves timestamped schedules to `study_plans.csv`, displays the 5 most recent plans newest-first, and includes a one-click CSV download button.
-- **💬 Multi-Turn Study Chat** — Powered by local `qwen2.5` via Ollama with `st.session_state` history and defensive `try/except` error handling.
-
----
-
-## 🗂️ Repository Map
+## Project structure
 
 ```text
-personal-study-ai-planner-by-code-plan-/
-├── src/
-│   ├── app.py                                      # Main Milestone 2 Streamlit interface
-│   ├── studyhub_core.py                            # Pure-Python scheduler, validation & CSV I/O
-│   └── original_app_reference.py                   # Preserved Milestone 1 prototype
-├── tests/
-│   └── test_studyhub_core.py                       # 9 automated unittest cases
-├── study_plans.csv                                 # Persisted study plan history
-├── requirements.txt                                # streamlit & ollama
-├── Lazy_and_Study_Hub_Milestone_2_Presentation.pptx
-├── Lazy_and_Study_Hub_Milestone_2_Report.docx
-└── README.md
+Lazy_Study_Hub/
+├── README.md
+├── requirements.txt
+└── src/
+    └── studyhub_simple.py
 ```
 
----
+When you generate a study plan, the app automatically creates this file:
 
-## ⚡ Quick Start
+```text
+src/study_plans.csv
+```
 
-### 1. Clone & Install
+The CSV file is created at runtime. It is not included in the ZIP because it will be generated when the first plan is saved.
+
+## How the application works
+
+### 1. Start the application
+
+`studyhub_simple.py` is the only application code file. Streamlit runs it and displays a sidebar with two pages: **Planner** and **Chat**.
+
+### 2. Study Planner
+
+1. Choose how many hours you can study each day.
+2. Choose the number of days.
+3. Enter your subjects or topics.
+4. Select **Generate Study Plan**.
+5. The app checks that the topic field is not empty.
+6. It calculates the total available time as hours per day multiplied by the number of days.
+7. It sends a prompt containing your topics and available time to Ollama, which runs the Qwen 2.5 model.
+8. The generated plan is shown on the page.
+9. The app saves the date, topics, daily hours, number of days, total hours, and generated plan to `src/study_plans.csv`.
+
+The CSV is used only for storage. The app does not display the CSV or show a history section.
+
+### 3. Study Chat
+
+1. Open **Chat** from the sidebar.
+2. Enter a question.
+3. Select **Send**.
+4. The question is sent to the same Qwen 2.5 model through Ollama.
+5. The answer is displayed in Streamlit.
+
+Chat questions and answers are not saved to the CSV. Only generated study plans are saved.
+
+## What the two functions do
+
+- `ask_ai(prompt)`: sends a prompt to Ollama/Qwen 2.5 and returns the model's text response. Both Planner and Chat use this function.
+- `save_plan(topics, hours, days, plan)`: adds the generated plan and its details as a new row in `study_plans.csv`. It creates the CSV header when the file is first made.
+
+The rest of the file creates the Streamlit interface and connects the buttons and inputs to these functions.
+
+## Requirements
+
+- Python 3
+- Ollama installed and running
+- The Qwen 2.5 model downloaded in Ollama
+
+## Run on macOS
+
+Open Terminal, go to the extracted project folder, and run:
+
 ```bash
-git clone [https://github.com/star-light-bit/personal-study-ai-planner-by-code-plan-.git](https://github.com/star-light-bit/personal-study-ai-planner-by-code-plan-.git)
-cd personal-study-ai-planner-by-code-plan-
-
 python3 -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-### 2. Start Local Ollama *(Optional — for Study Chat & AI Tips)*
-```bash
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ollama pull qwen2.5
 ollama serve
 ```
-> 💡 **Works Offline:** The Python Study Planner, validation, and `study_plans.csv` history run cleanly even when Ollama is offline.
 
-### 3. Launch the App
+Keep Ollama running. Open another Terminal tab/window, go to the same project folder, activate the environment, and run:
+
 ```bash
-streamlit run src/app.py
+source .venv/bin/activate
+streamlit run src/studyhub_simple.py
 ```
 
-### 4. Run Automated Tests (`9/9`)
-```bash
-python3 -m unittest discover -s tests -v
-```
+If Ollama is already running as a background service, you do not need to run `ollama serve` again. In that case, run only the Streamlit command.
 
-<details>
-<summary>🧪 View all 9 verified unit test cases</summary>
+## Important notes
 
-| # | Test Case | Expected Behavior | Status |
-| :---: | :--- | :--- | :---: |
-| 1 | `3 × 7` normal calculation | Returns `21` total hours | ✅ PASS |
-| 2 | `24 × 60` boundary calculation | Returns `1,440` total hours | ✅ PASS |
-| 3 | Mixed delimiters + duplicate topic | Case-insensitive dedup, order preserved | ✅ PASS |
-| 4 | Empty topic list | Raises `ValueError` | ✅ PASS |
-| 5 | `25` hours/day (out of range) | Raises `ValueError` | ✅ PASS |
-| 6 | `3` topics, `21` blocks | `21` sessions, `7` blocks per topic | ✅ PASS |
-| 7 | `1` topic, `4` blocks | All `4` blocks assigned to single topic | ✅ PASS |
-| 8 | Save plan to temporary CSV | Writes header + 1 plan record | ✅ PASS |
-| 9 | Read recent CSV history | Returns newest record first | ✅ PASS |
-
-</details>
-
----
-
-## 👥 Team & Roles
-
-| Team Member | Enrollment No. | Batch / Sec | Role & Contribution |
-| :--- | :--- | :--- | :--- |
-| **Sheikh Raed Salah** | `S26CSEU2428` | `Batch 68 / S34` | 🏗️ **Project Lead** — Directed architecture, evaluated feasibility, co-developed core Python code, and led technical review. |
-| **Tanush Saluja** | `S26CSEU2319` | `Batch 66 / S33` | 💻 **Co-Developer** — Collaborated on research, modular structure, code refinement, and final submission review. |
-| **Akhilesh Kumar Kushwaha** | `S26CSEU2427` | `Batch 68 / S3` | 📝 **Report & Presentation Lead** — Authored the Milestone 2 report, 9-slide deck, and packaged the final submission. • [GitHub Portfolio]([Add Your GitHub Portfolio URL]) |
-
----
-
-*Built with 🐍 Python, 🎈 Streamlit, and 🤖 Ollama (`qwen2.5`) • Bennett University (`2026CSAE100`, AY 2026–27)*
+- This simplified app does **not** import or require `studyhub_core.py`.
+- The timetable and study recommendations are generated by Qwen 2.5 from the prompt; this version does not use the earlier deterministic scheduling algorithm.
+- CSV saving is handled directly in `studyhub_simple.py` using Python's built-in `csv` module.
+- The app shows the newly generated plan, but does not show saved CSV rows or history.
+- If Ollama is not running, or the `qwen2.5` model is unavailable, AI requests will show an error in the app.
